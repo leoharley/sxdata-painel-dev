@@ -277,6 +277,58 @@ class Estrutura_motor_test extends TestCase {
     }
 
     // ------------------------------------------------------------------
+    // Motor: Infraestruturas, equipamentos e espaços coletivos
+    // ------------------------------------------------------------------
+
+    public function test_infraestruturas_tipos_filtrados_pela_categoria() {
+        $m = new Estrutura_motor(self::def('jmc_infraestruturas'));
+        $tipos = function ($cat) use ($m) {
+            return array_column($m->avaliar($cat === NULL ? [] : ['q7' => self::r($cat)], [])['opcoes']['domicilio']['q8'], 'valor');
+        };
+        $this->assertSame(['saude_unidade_basica_de_saude_ubs_ou_posto_de_saude', 'saude_ponto_de_apoio_do_a_agente_comunitario_a_de_saude',
+            'saude_farmacia_ou_dispensario_publico', 'outro'], $tipos('saude'));
+        $this->assertCount(10, $tipos('servico_basico'));
+        $this->assertSame(['outro'], $tipos('outra'), '"Outro (especificar)" aparece sempre');
+        $this->assertSame(['outro'], $tipos(NULL));
+        $r = $m->avaliar(['q7' => self::r('saude'), 'q8' => self::r('administrativa_posto_de_atendimento_da_prefeitura')], []);
+        $this->assertContains('Questão 8: opção inválida.', array_column($r['erros'], 'mensagem'));
+    }
+
+    public function test_infraestruturas_entrevista_so_com_aceite() {
+        $m = new Estrutura_motor(self::def('jmc_infraestruturas'));
+        $q14 = array_column($m->pergunta('q14')['opcoes'], 'valor');
+        $vis = function (array $resp) use ($m) {
+            $v = $m->avaliar($resp, [])['visiveis']['domicilio'];
+            return [$v['q15'], $v['q16'], $v['q17'], $v['q20'], $v['q31']];
+        };
+        $this->assertSame([TRUE, TRUE, TRUE, TRUE, TRUE], $vis(['q14' => self::r($q14[0]), 'q16' => self::r('sim'), 'q10' => self::r('em_funcionamento_regular')]));
+        $this->assertSame([TRUE, TRUE, TRUE, FALSE, TRUE], $vis(['q14' => self::r($q14[1]), 'q16' => self::r('sim'), 'q10' => self::r('desativada_ou_fechada')]));
+        $this->assertSame([TRUE, TRUE, FALSE, FALSE, TRUE], $vis(['q14' => self::r($q14[0]), 'q16' => self::r('nao')]));
+        $this->assertSame([TRUE, FALSE, FALSE, FALSE, TRUE], $vis(['q14' => self::r($q14[2])]), 'responsável ausente: só o contato');
+        $this->assertSame([FALSE, FALSE, FALSE, FALSE, TRUE], $vis(['q14' => self::r($q14[3])]));
+    }
+
+    public function test_infraestruturas_observacao_direta_finaliza() {
+        $m = new Estrutura_motor(self::def('jmc_infraestruturas'));
+        $r = $m->avaliar(['q1' => self::r('itapicuru'), 'q2' => self::r('2026-11-29'), 'q3' => self::r('08:00'), 'q4' => self::r('E-01'),
+            'q6' => self::r('Praça'), 'q7' => self::r('comunitaria'), 'q8' => self::r('comunitaria_ou_de_convivencia_praca'),
+            'q9' => self::r('publica_municipal'), 'q10' => self::r('em_funcionamento_regular'), 'q11' => self::r('boa'),
+            'q12' => self::r(['nao_se_aplica_espaco_aberto_ou_equipamento_sem_edificacao']), 'q13' => self::r('nao_se_aplica'),
+            'q14' => self::r('ninguem_disponivel_apenas_observacao_direta'), 'q31' => self::r('Sem ID'), 'q32' => self::r('sem_correspondencia'),
+            'q34' => self::r('08:20'), 'q36' => self::r(['lat' => -11.1, 'lng' => -40.5]), 'q37' => self::r('estr_1.jpg')], []);
+        $this->assertSame([], $r['erros']);
+        $this->assertSame(['valor' => 20, 'incompleto' => FALSE], $r['calculados']['domicilio']['q35']);
+    }
+
+    public function test_filtro_de_opcoes_aponta_erros() {
+        $base = "@domicilio A\n1. Cat [unica]\n  - Água\n  - Luz\n2. Tipo [unica]\n";
+        list(, $erros) = Estrutura_compilador::compilar($base . "  filtro: q1\n  - Poço {filtro=agua}\n  - Gerador {filtro=gas}\n");
+        $this->assertStringContainsString('filtra por "gas"', $erros[0]['mensagem']);
+        list(, $erros) = Estrutura_compilador::compilar($base . "  - Poço {filtro=agua}\n  - Outro\n");
+        $this->assertStringContainsString('falta o atributo filtro:', $erros[0]['mensagem']);
+    }
+
+    // ------------------------------------------------------------------
     // Motor: Pequenos Negócios
     // ------------------------------------------------------------------
 

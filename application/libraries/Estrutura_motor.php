@@ -210,7 +210,7 @@ class Estrutura_motor {
                 $calc[$codigo] = $esc->calculo($codigo);
                 continue;
             }
-            if (!empty($p['opcoes_de'])) {
+            if (!empty($p['opcoes_de']) || !empty($p['filtro'])) {
                 $opc[$codigo] = $esc->opcoes_permitidas($codigo);
             }
             foreach ($this->validar_resposta($p, $resp, $esc) as $msg) {
@@ -610,17 +610,25 @@ class Estrutura_escopo {
         return $this->memo_calc[$codigo] = $r;
     }
 
-    /** Opções que podem ser escolhidas (com "opcoes_de", só as marcadas na outra pergunta). */
+    /**
+     * Opções que podem ser escolhidas: com "opcoes_de", só as marcadas na outra pergunta; com "filtro",
+     * as opções marcadas {filtro=x} só aparecem quando a opção x está marcada na questão do filtro
+     * (as sem marca aparecem sempre).
+     */
     public function opcoes_permitidas($codigo) {
         $p = $this->motor->pergunta($codigo);
         $opcoes = $p['opcoes'] ?? [];
-        if (empty($p['opcoes_de'])) {
-            return $opcoes;
+        $marcadas = function ($origem) {
+            return is_array($origem) ? $origem : ($origem !== NULL && $origem !== Expressao::NSNR ? [$origem] : []);
+        };
+        if (!empty($p['opcoes_de'])) {
+            $m = $marcadas($this->valor($p['opcoes_de']));
+            $opcoes = array_filter($opcoes, function ($o) use ($m) { return !empty($o['sempre']) || in_array($o['valor'], $m, TRUE); });
         }
-        $origem = $this->valor($p['opcoes_de']);
-        $marcadas = is_array($origem) ? $origem : ($origem !== NULL && $origem !== Expressao::NSNR ? [$origem] : []);
-        return array_values(array_filter($opcoes, function ($o) use ($marcadas) {
-            return !empty($o['sempre']) || in_array($o['valor'], $marcadas, TRUE);
-        }));
+        if (!empty($p['filtro'])) {
+            $m = $marcadas($this->valor($p['filtro']));
+            $opcoes = array_filter($opcoes, function ($o) use ($m) { return empty($o['filtro']) || array_intersect($o['filtro'], $m); });
+        }
+        return array_values($opcoes);
     }
 }

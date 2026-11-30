@@ -16,6 +16,7 @@ class Estruturados extends CI_Controller {
     const MODELOS = [
         'jmc_formulario_geral' => 'JMC - Formulário Geral (unidades familiares)',
         'jmc_pequenos_negocios' => 'JMC - Pequenos Negócios',
+        'jmc_infraestruturas' => 'JMC - Infraestruturas, equipamentos e espaços coletivos',
     ];
 
     public function __construct() {

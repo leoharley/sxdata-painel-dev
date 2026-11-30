@@ -1,0 +1,274 @@
+# titulo: JMC - Levantamento de Infraestruturas, Equipamentos e Espaços Coletivos
+# descricao: Linha de base socioeconômica - Itapicuru e Jaboticaba. Projeto Jacobina Mineração - Pan American Silver. Fonte: JMC_Pesquisa_Socioeconomica_Formulario_Infraestruturas_Equipamentos_Coletivos_Desenvolvedor_27112026.pdf
+// Formato: docs/FORMULARIOS_ESTRUTURADOS.md. Um formulário por estrutura, equipamento ou espaço coletivo.
+// Pulos da versão do desenvolvedor: "seguir para a questão 31" (questões 14 e 16) está escrito como condição de
+// exibição das questões 16 a 30 (só com entrevista aceita). Assim a 15 (contato do responsável) continua aparecendo
+// quando há responsável, mas ele não está disponível no momento, como pede a própria 15.
+
+@domicilio Estrutura
+== BLOCO A - IDENTIFICAÇÃO DA ESTRUTURA
+-- A.1 Metadados
+
+1. Povoado: [unica]
+  ajuda: Técnico: registrar a comunidade onde a estrutura está localizada.
+  - Itapicuru
+  - Jaboticaba
+
+2. Data do levantamento: [data auto=data]
+  ajuda: Técnico: preenchimento automático.
+
+3. Hora de início: [hora auto=hora]
+  ajuda: Técnico: preenchimento automático.
+
+4. ID da estrutura: [texto]
+  ajuda: Técnico: preencher conforme a estrutura de codificação definida para o levantamento; cada estrutura, equipamento ou espaço recebe um código próprio.
+
+5. ID do imóvel: [texto opcional]
+  ajuda: Técnico: registrar o código do imóvel quando a estrutura estiver em imóvel cadastrado; deixar em branco se não houver.
+
+-- A.2 Caracterização da estrutura (observação direta)
+
+6. Qual é o nome pelo qual a estrutura é conhecida na comunidade? [texto]
+
+7. Qual é a categoria da estrutura? [unica]
+  - Administrativa
+  - Educacional
+  - Saúde
+  - Assistência social
+  - Religiosa
+  - Comunitária ou de convivência {valor=comunitaria}
+  - Cultural
+  - Esportiva ou de lazer {valor=esportiva}
+  - Serviço básico de uso coletivo (água, esgoto, resíduos, energia ou transporte) {valor=servico_basico}
+  - Outra (especificar)
+
+// Opções condicionais: só as da categoria marcada na 7; "Outro (especificar)" aparece sempre.
+8. Qual é o tipo de estrutura, equipamento ou espaço? [unica]
+  ajuda: Aparecem apenas os tipos da categoria marcada na questão 7.
+  filtro: q7
+  - Administrativa: Posto de atendimento da prefeitura {filtro=administrativa}
+  - Administrativa: Posto policial ou de segurança {filtro=administrativa}
+  - Administrativa: Agência ou posto dos Correios {filtro=administrativa}
+  - Educacional: Creche ou pré-escola {filtro=educacional}
+  - Educacional: Escola de ensino fundamental {filtro=educacional}
+  - Educacional: Escola de ensino médio {filtro=educacional}
+  - Educacional: Biblioteca ou espaço de leitura {filtro=educacional}
+  - Saúde: Unidade Básica de Saúde (UBS) ou posto de saúde {filtro=saude}
+  - Saúde: Ponto de apoio do(a) Agente Comunitário(a) de Saúde {filtro=saude}
+  - Saúde: Farmácia ou dispensário público {filtro=saude}
+  - Assistência social: CRAS ou ponto de atendimento socioassistencial {filtro=assistencia_social}
+  - Religiosa: Igreja católica ou capela {filtro=religiosa}
+  - Religiosa: Igreja evangélica {filtro=religiosa}
+  - Religiosa: Terreiro ou casa de religião de matriz africana {filtro=religiosa}
+  - Comunitária ou de convivência: Cemitério {filtro=comunitaria}
+  - Comunitária ou de convivência: Sede de associação comunitária {filtro=comunitaria}
+  - Comunitária ou de convivência: Centro ou salão comunitário {filtro=comunitaria}
+  - Comunitária ou de convivência: Praça {filtro=comunitaria}
+  - Cultural: Espaço de festas, eventos ou manifestações culturais {filtro=cultural}
+  - Cultural: Casa de farinha ou outro espaço produtivo comunitário {filtro=cultural}
+  - Esportiva ou de lazer: Campo de futebol {filtro=esportiva}
+  - Esportiva ou de lazer: Quadra poliesportiva {filtro=esportiva}
+  - Esportiva ou de lazer: Parque infantil ou academia ao ar livre {filtro=esportiva}
+  - Esportiva ou de lazer: Área de banho ou lazer em rio, represa ou cachoeira {filtro=esportiva}
+  - Serviço básico: Poço artesiano coletivo {filtro=servico_basico}
+  - Serviço básico: Caixa d'água ou reservatório comunitário {filtro=servico_basico}
+  - Serviço básico: Cisterna coletiva {filtro=servico_basico}
+  - Serviço básico: Chafariz ou ponto coletivo de distribuição de água {filtro=servico_basico}
+  - Serviço básico: Fossa coletiva {filtro=servico_basico}
+  - Serviço básico: Sistema de tratamento de esgoto {filtro=servico_basico}
+  - Serviço básico: Ponto de coleta ou depósito de resíduos {filtro=servico_basico}
+  - Serviço básico: Ponto de ônibus ou abrigo {filtro=servico_basico}
+  - Serviço básico: Ponte, passagem ou trecho de via de acesso {filtro=servico_basico}
+  - Outro (especificar)
+
+9. Qual é a natureza da gestão da estrutura? [unica]
+  - Pública municipal
+  - Pública estadual
+  - Pública federal
+  - Comunitária (associação ou grupo de moradores)
+  - Religiosa
+  - Privada, de uso coletivo
+  - Empresa (JMC ou outra)
+  - Sem gestão definida
+  - NS/NR
+
+10. Qual é a situação de funcionamento da estrutura? [unica]
+  - Em funcionamento regular
+  - Em funcionamento parcial ou irregular
+  - Desativada ou fechada
+  - Em construção ou reforma
+
+11. Quais são as condições gerais de conservação observadas? [unica]
+  ajuda: Técnico: avaliação visual geral, sem caráter de vistoria técnica.
+  - Muito boa
+  - Boa
+  - Regular
+  - Ruim
+  - Muito ruim
+
+12. Quais itens de infraestrutura a estrutura possui? [multipla]
+  - Energia elétrica
+  - Água encanada
+  - Banheiro
+  - Esgotamento sanitário
+  - Telefone ou internet
+  - Nenhum
+  - Não se aplica (espaço aberto ou equipamento sem edificação) {exclusiva}
+
+13. A estrutura tem acesso adequado para pessoas com deficiência ou mobilidade reduzida? [unica]
+  ajuda: Técnico: observar rampas, acessos sem degraus e banheiro adaptado.
+  - Sim
+  - Parcialmente
+  - Não
+  - Não se aplica
+
+14. Há alguém que possa responder sobre a gestão ou o uso da estrutura? [unica]
+  ajuda: Técnico: priorizar o(a) responsável pela gestão ou manutenção; na sua ausência, entrevistar informante-chave ou liderança comunitária. Se a resposta for "Há responsável, mas não está disponível no momento" ou "Ninguém disponível (apenas observação direta)", a entrevista não é aplicada e o formulário segue para a questão 31.
+  - Responsável pela gestão ou manutenção, disponível para entrevista
+  - Informante-chave ou liderança comunitária, disponível para entrevista
+  - Há responsável, mas não está disponível no momento
+  - Ninguém disponível (apenas observação direta)
+
+15. Qual é o nome e o telefone do(a) responsável pela estrutura? [composto]
+  ajuda: Técnico: registrar para contato e eventual retorno.
+  se: q14 != "Ninguém disponível (apenas observação direta)"
+  campos: nome:texto:Nome, telefone:texto:Telefone
+
+== BLOCO B - ENTREVISTA COM O(A) RESPONSÁVEL OU INFORMANTE
+-- B.1 Autorização e identificação do(a) entrevistado(a)
+
+16. O(a) entrevistado(a) aceita participar da entrevista? [unica]
+  ajuda: Técnico: realizar a leitura do Termo de Autorização conforme o Plano de Comunicação. Se a resposta for "Não", a entrevista não é aplicada e o formulário segue para a questão 31.
+  se: q14 em ["Responsável pela gestão ou manutenção, disponível para entrevista", "Informante-chave ou liderança comunitária, disponível para entrevista"]
+  - Sim
+  - Não
+
+17. Qual é a função ou o vínculo do(a) entrevistado(a) com a estrutura? [unica]
+  se: q16 == "Sim"
+  - Gestor(a) ou servidor(a) público(a)
+  - Presidente ou membro da diretoria de associação
+  - Líder religioso(a)
+  - Morador(a) ou voluntário(a) responsável pela manutenção
+  - Funcionário(a) da estrutura
+  - Liderança comunitária ou informante-chave, sem vínculo com a estrutura
+  - Outro (especificar)
+
+-- B.2 Atendimento e uso
+
+18. Quais comunidades são atendidas ou utilizam a estrutura? [multipla]
+  se: q16 == "Sim"
+  - Itapicuru
+  - Jaboticaba
+  - Outras comunidades rurais de Jacobina (especificar)
+  - Sede urbana de Jacobina
+  - Outra (especificar)
+  - NS/NR
+
+19. Quantas pessoas utilizam ou são atendidas pela estrutura? [texto_longo]
+  ajuda: Técnico: registrar a quantidade aproximada e o período de referência informado (por dia, semana ou mês); para escolas e creches, registrar o número de alunos matriculados, detalhando por nível de ensino quando possível; para as demais estruturas, registrar a estimativa do(a) entrevistado(a).
+  se: q16 == "Sim"
+
+20. Quais são os dias e horários de funcionamento? [texto]
+  se: q16 == "Sim" e q10 em ["Em funcionamento regular", "Em funcionamento parcial ou irregular"]
+
+21. Quantas pessoas trabalham na estrutura, incluindo voluntários? [texto_longo]
+  ajuda: Técnico: detalhar os quantitativos por categoria profissional ou função, quando possível (por exemplo: 2 médicos, 3 enfermeiros, 1 agente comunitário de saúde, 4 voluntários); registrar "nenhuma" se não houver.
+  se: q16 == "Sim"
+
+22. Quais serviços são oferecidos na estrutura? [texto_longo]
+  se: q16 == "Sim"
+
+23. Descreva as atividades realizadas na estrutura. [texto_longo]
+  ajuda: Técnico: registrar como a estrutura é utilizada no dia a dia, a frequência das atividades, os grupos que as realizam e os eventos ou usos comunitários ocasionais (festas, reuniões, celebrações, campanhas).
+  se: q16 == "Sim"
+
+24. A estrutura tem capacidade suficiente para atender à demanda da comunidade? [unica]
+  se: q16 == "Sim"
+  - Sim
+  - Parcialmente
+  - Não
+  - NS/NR
+
+-- B.3 Gestão e manutenção
+
+25. Quem é responsável pela manutenção da estrutura? [unica]
+  se: q16 == "Sim"
+  - Prefeitura
+  - Governo do Estado
+  - Governo Federal
+  - Associação ou moradores
+  - Igreja ou organização religiosa
+  - Empresa (JMC ou outra)
+  - Ninguém
+  - Outro (especificar)
+  - NS/NR
+
+26. Quais são as fontes de recursos para o funcionamento e a manutenção da estrutura? [multipla]
+  se: q16 == "Sim"
+  - Recursos públicos
+  - Contribuição dos moradores
+  - Doações
+  - Apoio de empresas (inclusive JMC)
+  - Festas, eventos ou outras atividades
+  - Não há recursos {exclusiva}
+  - NS/NR
+
+27. Qual é a situação do terreno onde está a estrutura? [unica]
+  ajuda: Técnico: registrar a informação declarada; não solicitar documentos.
+  se: q16 == "Sim"
+  - Terreno público
+  - Terreno doado ou de propriedade da associação ou igreja, com documento
+  - Terreno cedido ou ocupado, sem documento formal
+  - Terreno particular, com uso autorizado
+  - Outra (especificar)
+  - NS/NR
+
+-- B.4 Limitações e percepção
+
+28. Quais são as principais dificuldades ou limitações da estrutura? [multipla]
+  se: q16 == "Sim"
+  - Estrutura física precária
+  - Falta de equipamentos ou materiais
+  - Falta de profissionais ou voluntários
+  - Falta ou irregularidade no abastecimento de água
+  - Falta ou irregularidade no fornecimento de energia
+  - Dificuldade de acesso
+  - Capacidade insuficiente para a demanda
+  - Falta de recursos para manutenção
+  - Insegurança
+  - Nenhum
+  - Outro (especificar)
+
+29. Se esta estrutura deixasse de funcionar, onde a comunidade buscaria o mesmo serviço ou atividade? [texto]
+  se: q16 == "Sim"
+
+// INTERPRETAÇÃO: observações (30 e 33) não obrigatórias, como no Formulário Geral.
+30. Observações do(a) entrevistado(a): [texto_longo opcional]
+  se: q16 == "Sim"
+
+== BLOCO C - CORRESPONDÊNCIA CADASTRAL E OBSERVAÇÕES
+
+31. ID histórico da estrutura: [texto]
+  ajuda: Técnico: identificar com apoio dos arquivos KMZ do cadastro anterior; registrar "Sem ID" se a estrutura não constar.
+
+32. Qual é o grau de correspondência com o ID histórico da estrutura? [unica]
+  - Confirmada em campo
+  - Provável, a confirmar
+  - Sem correspondência
+
+33. Observações do pesquisador: [texto_longo opcional]
+  ajuda: Técnico: registrar informações sobre o uso, as condições observadas e o contexto da estrutura relevantes para a análise.
+
+== BLOCO D - ENCERRAMENTO, GEORREFERENCIAMENTO E REGISTRO FOTOGRÁFICO
+
+34. Hora de término: [hora auto=hora_fim]
+  ajuda: Técnico: preenchimento automático.
+
+35. Duração total: [calculado formato=duracao]
+  formula: duracao(q3, q34)
+
+36. Coordenadas geográficas da estrutura: [coordenadas destino=coordenadas]
+  ajuda: Captura automática pelo SXData. Técnico: registrar em frente à entrada principal; para pontes, vias ou espaços abertos, registrar o ponto de referência mais representativo e descrevê-lo nas observações.
+
+37. Foto da estrutura: [foto destino=foto]
+  ajuda: Técnico: registrar a fachada ou uma visão geral da estrutura, evitando pessoas identificáveis; fotos internas apenas com autorização do(a) responsável. Pesquisador(a): agradeça ao(à) entrevistado(a), quando houver entrevista.

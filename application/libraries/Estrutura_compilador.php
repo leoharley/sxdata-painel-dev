@@ -34,7 +34,7 @@ class Estrutura_compilador {
 
     const ATRIBUTOS = ['ajuda', 'se', 'pula', 'alerta', 'formula', 'opcoes_de', 'auto', 'complemento', 'campos',
         'validacao', 'formato', 'codigo', 'destino', 'itens', 'respondente', 'declarado', 'rotulo', 'regra', 'obrigatoria',
-        'tema', 'categoria', 'entrevistado', 'por', 'max', 'min', 'preencher'];
+        'tema', 'categoria', 'entrevistado', 'por', 'max', 'min', 'preencher', 'filtro'];
 
     /** Atributos que valem para a etapa inteira (antes da primeira questão). */
     const ATRIBUTOS_ETAPA = ['se', 'tema', 'categoria', 'entrevistado', 'por', 'max', 'min', 'rotulo'];
@@ -249,6 +249,7 @@ class Estrutura_compilador {
             elseif ($f === 'sem_complemento') { $comp = NULL; }
             elseif ($f === 'complemento_opcional' && $comp) { $comp['obrigatorio'] = FALSE; }
             elseif (preg_match('/^valor=([a-z0-9_]+)$/', $f, $m)) { $o['valor'] = $m[1]; }
+            elseif (preg_match('/^filtro=([a-z0-9_|]+)$/', $f, $m)) { $o['filtro'] = array_values(array_filter(explode('|', $m[1]), 'strlen')); }
             elseif (preg_match('/^complemento=(texto|inteiro)$/', $f, $m)) { $comp = ['tipo' => $m[1], 'rotulo' => $comp['rotulo'] ?? 'Especificar']; }
             else { $this->erro($ln, "Marca de opção desconhecida \"$f\"."); }
         }
@@ -265,6 +266,7 @@ class Estrutura_compilador {
             case 'se': $p['exibir_se'] = $valor; $p['_l_se'] = $ln; break;
             case 'formula': $p['formula'] = $valor; $p['_l_formula'] = $ln; break;
             case 'opcoes_de': $p['opcoes_de'] = self::ref($valor); break;
+            case 'filtro': $p['filtro'] = self::ref($valor); $p['_l_filtro'] = $ln; break;
             case 'auto':
                 if (!in_array($valor, ['data', 'hora', 'hora_fim'], TRUE)) { $this->erro($ln, 'auto deve ser data, hora ou hora_fim.'); }
                 $p['auto'] = $valor; break;
@@ -575,7 +577,7 @@ class Estrutura_compilador {
             unset($e['_linha'], $e['_l_se']);
             foreach ($e['regras'] ?? [] as $k => $r) { unset($e['regras'][$k]['_linha']); }
             foreach ($e['perguntas'] ?? [] as $k => $p) {
-                unset($e['perguntas'][$k]['_linha'], $e['perguntas'][$k]['_l_se'], $e['perguntas'][$k]['_l_formula']);
+                unset($e['perguntas'][$k]['_linha'], $e['perguntas'][$k]['_l_se'], $e['perguntas'][$k]['_l_formula'], $e['perguntas'][$k]['_l_filtro']);
                 if ($p['tipo'] === 'multipla') {
                     foreach ($p['opcoes'] as $j => $o) {
                         if (!isset($o['exclusiva']) && in_array($o['valor'], self::EXCLUSIVAS, TRUE)) {
@@ -621,6 +623,20 @@ class Estrutura_compilador {
             $d = $this->perguntas[$p['pular']['para']] ?? NULL;
             if (!$d) { $this->erro($ln, "$n: questão de destino do pulo {$p['pular']['para']} não existe."); }
             elseif ($d['_nivel'] !== $nivel) { $this->erro($ln, "$n: o pulo precisa ir para uma questão do mesmo nível."); }
+        }
+        if (!empty($p['filtro']) || array_filter(array_column($p['opcoes'] ?? [], 'filtro'))) {
+            $f = $this->perguntas[$p['filtro'] ?? ''] ?? NULL;
+            if (empty($p['filtro'])) { $this->erro($ln, "$n: há opções com {filtro=...}, mas falta o atributo filtro: (a questão que filtra)."); }
+            elseif (!$f || empty($f['opcoes'])) { $this->erro($ln, "$n: filtro aponta para {$p['filtro']}, que não é de escolha."); }
+            elseif ($f['_nivel'] !== $nivel && $f['_nivel'] !== 'domicilio') { $this->erro($ln, "$n: filtro precisa ser uma questão do mesmo nível ou do domicílio."); }
+            else {
+                $validos = array_column($f['opcoes'], 'valor');
+                foreach ($p['opcoes'] ?? [] as $o) {
+                    foreach ($o['filtro'] ?? [] as $c) {
+                        if (!in_array($c, $validos, TRUE)) { $this->erro($ln, "$n: a opção \"{$o['texto']}\" filtra por \"$c\", que não é código de opção da {$p['filtro']}."); }
+                    }
+                }
+            }
         }
         if (!empty($p['opcoes_de'])) {
             $o = $this->perguntas[$p['opcoes_de']] ?? NULL;

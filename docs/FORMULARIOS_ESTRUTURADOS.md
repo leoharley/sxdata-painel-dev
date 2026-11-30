@@ -16,7 +16,7 @@ O editor de questionários comum não muda: os estruturados têm tela própria e
 | `application/controllers/Estruturados.php` | Telas do painel (`formularios-estruturados/...`) |
 | `application/controllers/api/Estruturado.php` | API do app |
 | `sql/estruturado_migration.sql` | Tabelas |
-| `docs/formularios/*.txt` | Formulários da JMC (Geral e Pequenos Negócios) |
+| `docs/formularios/*.txt` | Formulários da JMC (Geral, Pequenos Negócios e Infraestruturas) |
 | `tests/fixtures/expressoes.json` | Casos que valem **também para o motor do app (Dart)** |
 
 ## 1. Fluxo no painel
@@ -96,7 +96,7 @@ O editor de questionários comum não muda: os estruturados têm tela própria e
 - **Complemento:** é detectado sozinho em "Sim. Quantas:" (inteiro), "Outros. Qual?" e "Outra (especificar)" (texto). Para desligar, use `{sem_complemento}`; para deixá-lo opcional, `{complemento_opcional}`.
 - **Exclusiva:** "Nenhum", "NS/NR", "Não", "Ninguém", "Nada falta" etc. são exclusivas na múltipla escolha. Para marcar outra, use `{exclusiva}`.
 - **Sempre disponível:** NS/NR fica sempre disponível em `opcoes_de`.
-- **Outras marcas:** `{valor=codigo}` fixa o código; `{sempre}` mantém a opção sempre disponível.
+- **Outras marcas:** `{valor=codigo}` fixa o código; `{sempre}` mantém a opção sempre disponível; `{filtro=a|b}` liga a opção a códigos da questão do `filtro:`.
 
 **Atributos de questão:**
 
@@ -107,6 +107,7 @@ O editor de questionários comum não muda: os estruturados têm tela própria e
 | `alerta: condição \| mensagem` | Aviso ao entrevistador, que não bloqueia |
 | `formula: expressão` | Campo calculado |
 | `opcoes_de: q143` | Mostra só as opções marcadas na q143 |
+| `filtro: q7` | Com `{filtro=codigo}` nas opções: cada opção só aparece quando aquele código está marcado na q7 (as opções sem a marca aparecem sempre) |
 | `complemento: Rótulo (opcional)` | Campo de texto extra da questão |
 | `validacao: anos_virgula` | Anos de 4 dígitos separados por vírgula |
 | `codigo: nome` | Troca o código padrão `qN` |
