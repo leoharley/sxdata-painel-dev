@@ -73,7 +73,7 @@ class Questionnaire_model extends CI_Model {
         $this->db->select('q.id, q.title, q.description, q.status, q.version, 
                           q.requires_consent, q.requires_location, q.requires_photo,
                           q.estimated_time, q.aplicadores, q.created_by, q.created_at, q.updated_at,
-                          q.project_id, p.name as project_name,
+                          q.project_id, q.formato, p.name as project_name,
                           u.full_name as created_by_name');
         $this->db->from('questionnaires q');
         $this->db->join('users u', 'q.created_by = u.id', 'left');

@@ -212,8 +212,13 @@ class Responses extends CI_Controller {
                 redirect('responses');
                 return;
             }
+            // Formulário estruturado grava em respostas_estruturadas: usa a exportação própria (domicílios + moradores)
+            if (($questionnaire->formato ?? '') === 'estruturado') {
+                redirect('formularios-estruturados/exportar/' . (int) $questionnaire->id, 'location', 303);
+                return;
+            }
         }
-        
+
         if ($this->input->post('date_from')) {
             $filters['date_from'] = $this->input->post('date_from');
         }
