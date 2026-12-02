@@ -182,9 +182,16 @@ class Estrutura_motor_test extends TestCase {
         $r = $m->avaliar(['q144' => self::r(['cisterna', 'rio_corrego']), 'q145' => self::r('rede_de_abastecimento_embasa'),
             'q34' => self::r(['nenhum', 'artesanato'])], []);
         $ok = array_column($r['opcoes']['domicilio']['q145'], 'valor');
-        $this->assertSame(['cisterna', 'rio_corrego', 'ns_nr'], $ok);
+        $this->assertSame(['cisterna', 'rio_corrego', 'outros', 'ns_nr'], $ok);
         $erros = array_column(array_filter($r['erros'], function ($e) { return $e['codigo'] === 'q145'; }), 'mensagem');
         $this->assertSame(['Questão 145: opção inválida.'], $erros);
+
+        // "Outro. Qual?" fica sempre disponível na 145 (pedido de 01/12), com o "Qual?" obrigatório
+        $r = $m->avaliar(['q144' => self::r(['cisterna']), 'q145' => self::r('outros')], []);
+        $erros = array_column(array_filter($r['erros'], function ($e) { return $e['codigo'] === 'q145'; }), 'mensagem');
+        $this->assertCount(1, $erros);
+        $r = $m->avaliar(['q144' => self::r(['cisterna']), 'q145' => ['valor' => 'outros', 'complementos' => ['outros' => 'Carro-pipa da prefeitura']]], []);
+        $this->assertSame([], array_values(array_filter($r['erros'], function ($e) { return $e['codigo'] === 'q145'; })));
     }
 
     public function test_complemento_obrigatorio_e_obrigatoriedade() {

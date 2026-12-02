@@ -1001,7 +1001,7 @@
 
 // INTERPRETAÇÃO: NS/NR fica sempre disponível na 144; se a 143 for "Não", só resta NS/NR.
 145. Qual fonte de água é utilizada principalmente para beber e cozinhar? [unica]
-  ajuda: Aparecem apenas as opções marcadas na questão 144.
+  ajuda: Aparecem as opções marcadas na questão 144, além de Outro e NS/NR.
   opcoes_de: q144
   - Rede de abastecimento (EMBASA)
   - Poço artesiano individual
@@ -1013,7 +1013,7 @@
   - Captação de água de chuva
   - Caminhão-pipa
   - Garrafão de água
-  - Outros (especificar)
+  - Outro. Qual? {sempre valor=outros}
   - NS/NR
 
 146. Há interrupções ou falta de água na estiagem? [unica]
