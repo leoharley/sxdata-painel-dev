@@ -41,7 +41,7 @@ class Estrutura_envio_test extends TestCase {
         list($d) = Estrutura_envio::normalizar([
             'client_id' => 'x', 'questionnaire_id' => 1,
             'respostas' => ['q101' => ['valor' => ''], 'q102' => ['valor' => 50], 'q103' => ['valor' => 300],
-                'q193' => ['valor' => ['lat' => -11.2, 'lng' => -40.5]], 'q194' => ['valor' => 'fachada_1.jpg']],
+                'q193' => ['valor' => ['lat' => -11.2, 'lng' => -40.5]], 'q8' => ['valor' => 'sim'], 'q194' => ['valor' => 'fachada_1.jpg']],
             'moradores' => [['client_id' => 'a', 'nome' => 'Ana', 'respostas' => [
                 'q20' => ['valor' => 'chefe'], 'q64' => ['valor' => 'sim'], 'q65' => ['valor' => 1000]]]],
             'calculados' => ['domicilio' => ['q110' => ['valor' => 999, 'incompleto' => FALSE]]],

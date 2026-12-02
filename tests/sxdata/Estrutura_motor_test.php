@@ -48,7 +48,7 @@ class Estrutura_motor_test extends TestCase {
         $this->assertSame('morador', $geral['etapas'][3]['nivel']);
         $total = 0;
         foreach ($geral['etapas'] as $e) { $total += count($e['perguntas'] ?? []); }
-        $this->assertSame(201 - 1 + 1, $total, 'Geral: 200 questões (a 18 é a lista de moradores) + a variável idade');
+        $this->assertSame(197 - 1 + 1, $total, 'Geral: 197 questões (a 18 é a lista de moradores; 109, 115, 116 e 189 saíram em 01/12) + a variável idade');
         $this->assertCount(137, $negocios['etapas'][0]['perguntas']);
     }
 
@@ -245,6 +245,50 @@ class Estrutura_motor_test extends TestCase {
         $this->assertSame([TRUE, TRUE, []], $vis([$aux, $cp]));
         $this->assertSame([TRUE, TRUE, []], $vis(['empregado_a_do_setor_privado_sem_carteira_de_trabalho_assina', $cp]));
         $this->assertSame(['Questão 50: "NS/NR" não pode ser marcada junto com outras opções.'], $vis(['ns_nr', $cp])[2]);
+    }
+
+    public function test_ajustes_de_campo_de_01_12() {
+        $m = new Estrutura_motor(self::def('jmc_formulario_geral'));
+        $morador = function (array $resp) use ($m) {
+            return $m->avaliar(['q2' => self::r('2026-12-01')], [['client_id' => 'a', 'ordem' => 1, 'nome' => 'A',
+                'respostas' => ['q20' => self::r('chefe')] + $resp]]);
+        };
+        $erros = function ($r, $codigo) {
+            return array_column(array_filter($r['erros'], function ($e) use ($codigo) { return $e['codigo'] === $codigo; }), 'mensagem');
+        };
+        // 58 é pulada quando a 57 começa com "Sim"
+        $trab = ['q49' => self::r('sim_trabalhou')];
+        $this->assertFalse($morador($trab + ['q57' => self::r('sim_diretamente_para_a_jmc')])['visiveis']['moradores']['a']['q58']);
+        $this->assertTrue($morador($trab + ['q57' => self::r('nao')])['visiveis']['moradores']['a']['q58']);
+        // 29 e 37 em múltipla escolha; 37 com a opção de saúde e "Nenhum" exclusiva
+        $r = $morador(['q28' => self::r('nao'), 'q29' => self::r(['falta_de_recursos_financeiros', 'por_questao_de_trabalho']),
+            'q36' => self::r('sim'), 'q37' => self::r(['tecnico_de_enfermagem_cursos_na_area_da_saude', 'artesanato'])]);
+        $this->assertSame([], $erros($r, 'q29'));
+        $this->assertSame([], $erros($r, 'q37'));
+        $r = $morador(['q36' => self::r('sim'), 'q37' => self::r(['nenhum', 'artesanato'])]);
+        $this->assertSame(['Questão 37: "Nenhum" não pode ser marcada junto com outras opções.'], $erros($r, 'q37'));
+        // 115 e 116 saíram; 117 e 118 seguem a 114
+        $v = $m->avaliar(['q114' => self::r('sim')], [])['visiveis']['domicilio'];
+        $this->assertArrayNotHasKey('q115', $v);
+        $this->assertTrue($v['q117']);
+        $this->assertTrue($v['q118']);
+        $this->assertFalse($m->avaliar(['q114' => self::r('nao')], [])['visiveis']['domicilio']['q117']);
+        // 109 (garimpo) saiu
+        $this->assertArrayNotHasKey('q109', $v);
+        // Consentimento de fotos (q8) foi para junto da foto da fachada, que só aparece com "Sim"
+        $codigos = [];
+        foreach (self::def('jmc_formulario_geral')['etapas'] as $e) { foreach ($e['perguntas'] ?? [] as $p) { $codigos[] = $p['codigo']; } }
+        $this->assertSame(['q193', 'q8', 'q194'], array_slice($codigos, array_search('q193', $codigos, TRUE), 3));
+        $this->assertTrue($m->avaliar(['q8' => self::r('sim')], [])['visiveis']['domicilio']['q194']);
+        $this->assertFalse($m->avaliar(['q8' => self::r('nao')], [])['visiveis']['domicilio']['q194']);
+        // 38 "Não": pula tratamento (40 a 43) e doença incapacitante (45 e 46); 44 e 47 continuam
+        $vm = function (array $resp) use ($morador) { return $morador($resp)['visiveis']['moradores']['a']; };
+        $nao = $vm(['q38' => self::r('nao')]);
+        foreach (['q39', 'q40', 'q41', 'q45', 'q46'] as $c) { $this->assertFalse($nao[$c], $c); }
+        $this->assertTrue($nao['q44']);
+        $this->assertTrue($nao['q47']);
+        $sim = $vm(['q38' => self::r('sim'), 'q40' => self::r('sim')]);
+        foreach (['q39', 'q40', 'q41', 'q45'] as $c) { $this->assertTrue($sim[$c], $c); }
     }
 
     public function test_bloco_de_perspectivas_futuras() {

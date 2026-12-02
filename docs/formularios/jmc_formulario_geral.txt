@@ -37,10 +37,6 @@
   - Sim
   - Não
 
-8. O(a) entrevistado(a) consente com o registro de fotografias? [unica]
-  - Sim
-  - Não
-
 -- A.3 Metadados do domicílio
 
 9. Quantos domicílios existem neste imóvel? [inteiro]
@@ -166,7 +162,7 @@
   - Sim
   - Não
 
-29. Qual é o motivo de [NOME] não frequentar a escola? [unica]
+29. Qual(is) o(s) motivo(s) de [NOME] não frequentar a escola? [multipla]
   se: q28 == "Não"
   - Morador fora da idade escolar (4 a 17 anos)
   - Falta de recursos financeiros
@@ -241,7 +237,7 @@
   - Não
   - NS/NR
 
-37. Em qual curso profissionalizante/capacitação [NOME] tem interesse? [unica]
+37. Em qual(is) curso(s) profissionalizante(s)/capacitação [NOME] tem interesse? [multipla]
   se: q36 == "Sim"
   - Técnico agrícola
   - Técnico em pecuária
@@ -256,6 +252,7 @@
   - Segurança patrimonial
   - Empreendedorismo para novos negócios
   - Cursos profissionalizantes na área industrial e mineração
+  - Técnico de enfermagem/cursos na área da saúde
   - Nenhum
   - Outros. Qual?
 
@@ -280,6 +277,7 @@
   - Outros. Qual?
 
 40. [NOME] realiza tratamento de saúde contínuo? [unica]
+  se: q38 != "Não"
   - Sim
   - Não
   - NS/NR
@@ -310,6 +308,7 @@
   - NS/NR
 
 45. [NOME] apresenta doença incapacitante (dificuldade para enxergar, ouvir, caminhar, falar, compreender ou cuidar de si mesmo)? [unica]
+  se: q38 != "Não"
   - Sim
   - Não
   - NS/NR
@@ -456,7 +455,7 @@
 
 58. [NOME] já trabalhou anteriormente para a JMC ou para alguma terceirizada ou fornecedora da mina? [unica]
   ajuda: Técnico: considerar vínculos encerrados, inclusive de quem se aposentou.
-  se: q49 != "Não está em idade de trabalhar (menos de 14 anos)"
+  se: q49 != "Não está em idade de trabalhar (menos de 14 anos)" e nao (q57 comeca "Sim")
   - Sim, diretamente para a JMC
   - Sim, em terceirizada que atuava na mina
   - Sim, em fornecedor externo que prestava serviço para a mina
@@ -741,13 +740,6 @@
 108. Qual é o valor mensal dessa outra fonte de renda? [moeda nsnr]
   se: tem_valor(q107)
 
-109. O garimpo contribui, direta ou indiretamente, para a renda da família? [unica]
-  ajuda: Técnico: ler a pergunta de forma neutra, sem juízo sobre a atividade; respeitar a opção de não responder.
-  - Sim, diretamente (algum membro da família pratica a atividade)
-  - Sim, indiretamente (comércio, serviços, fornecimento ou outras atividades ligadas ao garimpo)
-  - Não
-  - Prefere não responder
-
 110. Renda familiar total mensal: [calculado formato=moeda]
   ajuda: Calculado automaticamente (não perguntar ao entrevistado): soma, para os membros da unidade familiar (exceto pensionistas, empregados domésticos e parentes de empregados domésticos, conforme a PNAD Contínua), das questões 54, 56, 65 e 68, mais as questões 103, 104, 105 e 108. Valores 0 são válidos; se algum componente aplicável for NS/NR, o resultado é sinalizado como "renda incompleta".
   formula: soma_moradores(q54 + q56 + q65 + q68, q20 fora_de ["Pensionista", "Empregado(a) doméstico(a)", "Parente do(a) empregado(a) doméstico(a)"]) + q103 + q104 + q105 + q108
@@ -770,23 +762,13 @@
 -- C.3 Segurança alimentar
 
 114. Nos últimos 12 meses, você se preocupou com a falta de alimentos ou com a dificuldade de obter comida suficiente por falta de dinheiro ou outros recursos? [unica]
-  ajuda: Técnico: as questões 114 a 116 são adaptadas da Escala de Experiência de Insegurança Alimentar (FIES/FAO), com período de referência de 12 meses; ler cada pergunta na íntegra.
-  - Sim
-  - Não
-  - NS/NR
-
-115. Nos últimos 12 meses, você ou sua família precisaram reduzir a quantidade ou qualidade dos alimentos consumidos por falta de dinheiro ou outros recursos? [unica]
-  - Sim
-  - Não
-  - NS/NR
-
-116. Nos últimos 12 meses, você passou por períodos em que ficou sem alimentos suficientes ou teve que passar um dia inteiro sem comer devido à falta de dinheiro ou outros recursos? [unica]
+  ajuda: Técnico: questão adaptada da Escala de Experiência de Insegurança Alimentar (FIES/FAO), com período de referência de 12 meses; ler a pergunta na íntegra.
   - Sim
   - Não
   - NS/NR
 
 117. Em quais meses houve falta ou redução de alimentos? [multipla]
-  se: q115 == "Sim" ou q116 == "Sim"
+  se: q114 == "Sim"
   - Jan
   - Fev
   - Mar
@@ -802,7 +784,7 @@
   - Aleatório/sem padrão de sazonalidade
 
 118. Quais estratégias de enfrentamento foram adotadas diante da escassez de alimentos? [multipla]
-  se: q115 == "Sim" ou q116 == "Sim"
+  se: q114 == "Sim"
   - Reduzir refeições
   - Reduzir porções
   - Pedir alimentos emprestados
@@ -1372,9 +1354,6 @@
 188. ID histórico da estrutura: [texto]
   ajuda: Técnico: identificar com apoio dos arquivos KMZ do cadastro anterior; registrar "Sem ID" se a estrutura não constar.
 
-189. ID histórico da família: [texto opcional]
-  ajuda: Técnico: registrar quando houver correspondência com cadastro anterior da família; deixar em branco se não houver.
-
 190. Qual é o grau de correspondência com os IDs históricos? [unica]
   - Confirmada em campo
   - Provável, a confirmar
@@ -1394,7 +1373,13 @@
 193. Coordenadas geográficas do imóvel: [coordenadas destino=coordenadas]
   ajuda: Captura automática pelo SXData.
 
+// Ajuste de 01/12/2026: o consentimento para fotografias veio do bloco A para cá, junto da foto; mantém o código q8.
+8. O(a) entrevistado(a) consente com o registro de fotografias? [unica]
+  - Sim
+  - Não
+
 194. Foto da fachada da residência: [foto destino=foto]
+  se: q8 == "Sim"
   ajuda: Técnico: fotografar a fachada de frente, enquadrando o imóvel inteiro, com boa iluminação e sem pessoas identificáveis. Entrevistador(a): ao final, agradeça ao(à) entrevistado(a) e aos membros da família.
 
 -- H.3 Avaliação da entrevista pelo entrevistador
