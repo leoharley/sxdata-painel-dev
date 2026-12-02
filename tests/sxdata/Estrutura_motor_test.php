@@ -48,7 +48,7 @@ class Estrutura_motor_test extends TestCase {
         $this->assertSame('morador', $geral['etapas'][3]['nivel']);
         $total = 0;
         foreach ($geral['etapas'] as $e) { $total += count($e['perguntas'] ?? []); }
-        $this->assertSame(197 - 1 + 1, $total, 'Geral: 197 questões (a 18 é a lista de moradores; 109, 115, 116 e 189 saíram em 01/12) + a variável idade');
+        $this->assertSame(197 - 1 + 1 + 2, $total, 'Geral: 197 questões (a 18 é a lista de moradores; 109, 115, 116 e 189 saíram em 01/12) + a variável idade + 21a e 22a (idade sem data, 02/12)');
         $this->assertCount(137, $negocios['etapas'][0]['perguntas']);
     }
 
@@ -289,6 +289,31 @@ class Estrutura_motor_test extends TestCase {
         $this->assertTrue($nao['q47']);
         $sim = $vm(['q38' => self::r('sim'), 'q40' => self::r('sim')]);
         foreach (['q39', 'q40', 'q41', 'q45'] as $c) { $this->assertTrue($sim[$c], $c); }
+    }
+
+    public function test_idade_informada_sem_data_de_nascimento() {
+        $m = new Estrutura_motor(self::def('jmc_formulario_geral'));
+        $vm = function (array $resp) use ($m) {
+            $r = $m->avaliar(['q2' => self::r('2026-12-02')], [['client_id' => 'a', 'ordem' => 1, 'nome' => 'A',
+                'respostas' => ['q20' => self::r('chefe')] + $resp]]);
+            return $r['visiveis']['moradores']['a'];
+        };
+        $sim = 'sim_informar_a_data_de_nascimento';
+        $nao = 'nao_informar_a_idade';
+        // Sabe a data (ou 21a sem resposta, como nas entrevistas de antes do ajuste): data aparece, 22a não
+        foreach ([[], ['q21a' => self::r($sim)]] as $base) {
+            $com_data = $vm($base + ['q22' => self::r('2024-01-10')]);
+            $this->assertTrue($com_data['q22']);
+            $this->assertFalse($com_data['q22a']);
+            $this->assertFalse($com_data['q26']);
+            $this->assertTrue($vm($base + ['q22' => self::r('1980-05-01')])['q26']);
+        }
+        // Não sabe: some a data, aparece a 22a, e a idade informada vale para as regras por idade
+        $sem_data = $vm(['q21a' => self::r($nao)]);
+        $this->assertFalse($sem_data['q22']);
+        $this->assertTrue($sem_data['q22a']);
+        $this->assertFalse($vm(['q21a' => self::r($nao), 'q22a' => self::r(3)])['q26']);
+        $this->assertTrue($vm(['q21a' => self::r($nao), 'q22a' => self::r(40)])['q26']);
     }
 
     public function test_bloco_de_perspectivas_futuras() {

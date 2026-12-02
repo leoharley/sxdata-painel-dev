@@ -80,7 +80,8 @@
 
 @morador Questões sobre cada morador (19 a 68)
   se: q5 != "Recusa"
-  var idade = idade(q22, q2)
+  // Ajuste de 02/12/2026: sem a data de nascimento (21a "Não"), a idade vem da q22a.
+  var idade = se(q21a comeca "Não", q22a, idade(q22, q2))
 
 19. Qual é o gênero de [NOME]? [unica]
   - Homem
@@ -108,7 +109,19 @@
 21. Qual é o CPF de [NOME]? [cpf nsnr]
   se: q20 em ["Chefe", "Cônjuge/companheiro(a)"]
 
+// Ajuste de 02/12/2026: quem não sabe a data de nascimento informa a idade (21a escolhe; 22a é a idade). Códigos novos para não renumerar.
+21a. Sabe informar a data de nascimento de [NOME]? [unica]
+  ajuda: Técnico: se o(a) entrevistado(a) não souber a data de nascimento, marcar "Não" e registrar a idade na questão seguinte.
+  - Sim, informar a data de nascimento
+  - Não, informar a idade
+
 22. Qual é a data de nascimento de [NOME]? [data]
+  se: nao (q21a comeca "Não")
+
+22a. Qual é a idade de [NOME], em anos completos? [inteiro]
+  se: q21a comeca "Não"
+  ajuda: Técnico: aceitar a idade aproximada informada; para menores de 1 ano, registrar 0.
+  alerta: q22a > 110 | Idade acima de 110 anos: confira a questão 22a.
 
 23. Qual é a cor/raça de [NOME]? [unica]
   ajuda: Técnico: registrar a cor/raça autodeclarada.
