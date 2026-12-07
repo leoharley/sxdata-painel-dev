@@ -51,6 +51,21 @@ class Client_analytics_model extends CI_Model {
         return $this->db->get()->result();
     }
 
+    /** Questionarios pelos IDs (os liberados ao cliente), mesmo formato acima. */
+    public function get_questionnaires_by_ids($ids) {
+        if (empty($ids)) {
+            return array();
+        }
+
+        $this->db->select('q.id, q.title, q.description, q.status, q.project_id, p.name as project_name');
+        $this->db->from('questionnaires q');
+        $this->db->join('projects p', 'q.project_id = p.id', 'left');
+        $this->db->where_in('q.id', array_map('intval', $ids));
+        $this->db->order_by('q.title', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
     /**
      * Numeros gerais da coleta de um questionario.
      */
@@ -145,6 +160,10 @@ class Client_analytics_model extends CI_Model {
      * (radio, checkbox, select) e resumo das numericas.
      */
     public function get_question_breakdown($questionnaire_id, $filtros = array()) {
+        if ($this->_estruturado($questionnaire_id)) {
+            return $this->_breakdown_estruturado($questionnaire_id, $filtros);
+        }
+
         $this->db->select('id, question_text, question_type, order_index');
         $this->db->from('questions');
         $this->db->where('questionnaire_id', (int) $questionnaire_id);
@@ -186,6 +205,12 @@ class Client_analytics_model extends CI_Model {
      * Respostas abertas (texto), das mais recentes para as mais antigas.
      */
     public function get_open_answers($questionnaire_id, $limit = 50, $filtros = array()) {
+        // Nos estruturados os textos livres são nomes, IDs, endereços e
+        // telefones das famílias: não vão para o painel do cliente.
+        if ($this->_estruturado($questionnaire_id)) {
+            return array();
+        }
+
         $this->db->select('q.id as question_id, q.question_text, qr.response_text, fr.completed_at');
         $this->db->from('question_responses qr');
         $this->db->join('questions q', 'qr.question_id = q.id', 'inner');
@@ -221,6 +246,180 @@ class Client_analytics_model extends CI_Model {
     // ------------------------------------------------------------
     // Internos
     // ------------------------------------------------------------
+
+    /** Formulário estruturado grava em respostas_estruturadas, não em question_responses. */
+    private function _estruturado($questionnaire_id) {
+        static $cache = array();
+        $id = (int) $questionnaire_id;
+        if (!isset($cache[$id])) {
+            $q = $this->db->field_exists('formato', 'questionnaires')
+                ? $this->db->select('formato')->where('id', $id)->get('questionnaires')->row()
+                : NULL;
+            $cache[$id] = $q && $q->formato === 'estruturado';
+        }
+        return $cache[$id];
+    }
+
+    /**
+     * Resultados por pergunta de um formulário estruturado, no mesmo formato
+     * de get_question_breakdown: escolhas (única/múltipla) viram distribuição
+     * pelo texto da opção; números e valores calculados viram média/mín/máx.
+     * Textos, datas, CPF, telefone, foto e coordenadas ficam de fora.
+     * Perguntas por morador contam cada morador; as de item, cada item.
+     */
+    private function _breakdown_estruturado($questionnaire_id, $filtros = array()) {
+        $this->load->model('Estruturado_model');
+        $versao = $this->Estruturado_model->versao($questionnaire_id);
+        $definicao = $versao ? $versao->definicao : NULL;
+        if (empty($definicao['etapas'])) {
+            return array();
+        }
+
+        $perguntas = array();
+        foreach ($definicao['etapas'] as $etapa) {
+            $nivel = $etapa['nivel'] ?? 'domicilio';
+            foreach ($etapa['perguntas'] ?? array() as $p) {
+                $tipo = $p['tipo'] ?? '';
+                if (!empty($p['oculta'])) {
+                    continue;
+                }
+                if (in_array($tipo, array('unica', 'multipla'), TRUE)) {
+                    $p['_modo'] = 'opcoes';
+                } elseif (in_array($tipo, array('inteiro', 'decimal', 'moeda'), TRUE)
+                    || ($tipo === 'calculado' && in_array($p['formato'] ?? '', array('moeda', 'decimal', 'inteiro'), TRUE))) {
+                    $p['_modo'] = 'numero';
+                } else {
+                    continue;
+                }
+                $p['_nivel'] = $nivel;
+                $perguntas[$p['codigo']] = $p;
+            }
+        }
+        if (!$perguntas) {
+            return array();
+        }
+
+        $this->db->select('re.codigo, re.valor, re.valor_numero, re.nsnr');
+        $this->db->from('respostas_estruturadas re');
+        $this->db->join('form_responses fr', 're.form_response_id = fr.id', 'inner');
+        $this->db->where('fr.questionnaire_id', (int) $questionnaire_id);
+        $this->db->where('fr.completed_at IS NOT NULL', NULL, FALSE);
+        $this->db->where_in('re.codigo', array_keys($perguntas));
+        $this->_aplicar_periodo($filtros);
+        $por_codigo = array();
+        foreach ($this->db->get()->result() as $r) {
+            $por_codigo[$r->codigo][] = $r;
+        }
+
+        $out = array();
+        foreach ($perguntas as $codigo => $p) {
+            if (empty($por_codigo[$codigo])) {
+                continue; // pergunta ainda sem resposta
+            }
+            $dados = $p['_modo'] === 'opcoes'
+                ? $this->_opcoes_estruturado($p, $por_codigo[$codigo])
+                : $this->_numero_estruturado($por_codigo[$codigo]);
+            if (empty($dados['linhas']) && empty($dados['resumo'])) {
+                continue;
+            }
+            $out[] = array(
+                'question_id'   => 0,
+                'question_text' => $this->_texto_estruturado($p),
+                'question_type' => $p['_modo'] === 'opcoes' ? ($p['tipo'] === 'multipla' ? 'checkbox' : 'radio') : 'number',
+                'total'         => $dados['total'],
+                'linhas'        => $dados['linhas'],
+                'resumo'        => $dados['resumo'],
+            );
+        }
+
+        return $out;
+    }
+
+    /** "22. Qual é a idade de [NOME]?" vira "22. Qual é a idade do(a) morador(a)? (por morador)". */
+    private function _texto_estruturado(array $p) {
+        $texto = trim((string) ($p['texto'] ?? $p['codigo']));
+        $texto = str_replace(array('de [NOME]', 'por [NOME]', '[NOME]'), array('do(a) morador(a)', 'pelo(a) morador(a)', 'o(a) morador(a)'), $texto);
+        $texto = mb_strtoupper(mb_substr($texto, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($texto, 1, NULL, 'UTF-8');
+        if (!empty($p['numero'])) {
+            $texto = $p['numero'] . '. ' . $texto;
+        }
+        if ($p['_nivel'] === 'morador') {
+            $texto .= ' (por morador)';
+        } elseif ($p['_nivel'] === 'grupo') {
+            $texto .= ' (por item)';
+        }
+        return $texto;
+    }
+
+    private function _opcoes_estruturado(array $p, array $rows) {
+        $contagem = array();
+        $rotulo_de = array();
+        foreach ($p['opcoes'] ?? array() as $o) {
+            $texto = trim((string) ($o['texto'] ?? ''));
+            if ($texto === '') {
+                continue;
+            }
+            $contagem[$texto] = 0;
+            $rotulo_de[(string) ($o['valor'] ?? '')] = $texto;
+        }
+
+        $total = 0;
+        foreach ($rows as $r) {
+            if ($r->nsnr === TRUE || $r->nsnr === 't') {
+                $valores = array('NS/NR');
+            } else {
+                $v = json_decode((string) $r->valor, TRUE);
+                $valores = is_array($v) ? $v : ($v === NULL || $v === '' ? array() : array($v));
+            }
+            if (!$valores) {
+                continue;
+            }
+            $total++;
+            foreach ($valores as $v) {
+                $v = (string) $v;
+                $rotulo = $rotulo_de[$v] ?? ($v === 'NS/NR' ? 'NS/NR' : $this->_legivel($v));
+                $contagem[$rotulo] = ($contagem[$rotulo] ?? 0) + 1;
+            }
+        }
+        if ($total === 0) {
+            return array('total' => 0, 'linhas' => array(), 'resumo' => array());
+        }
+
+        $linhas = array();
+        foreach ($contagem as $rotulo => $qtd) {
+            $linhas[] = array('rotulo' => $rotulo, 'total' => $qtd, 'percentual' => round(($qtd / $total) * 100, 1));
+        }
+        return array('total' => $total, 'linhas' => $linhas, 'resumo' => array());
+    }
+
+    private function _numero_estruturado(array $rows) {
+        $nums = array();
+        foreach ($rows as $r) {
+            if ($r->nsnr === TRUE || $r->nsnr === 't') {
+                continue;
+            }
+            if ($r->valor_numero !== NULL) {
+                $nums[] = (float) $r->valor_numero;
+                continue;
+            }
+            $v = json_decode((string) $r->valor, TRUE);
+            if (is_numeric($v)) {
+                $nums[] = (float) $v;
+            }
+        }
+        if (!$nums) {
+            return array('total' => 0, 'linhas' => array(), 'resumo' => array());
+        }
+        return array(
+            'total'  => count($nums),
+            'linhas' => array(),
+            'resumo' => array(
+                'media'  => round(array_sum($nums) / count($nums), 2),
+                'minimo' => min($nums),
+                'maximo' => max($nums),
+            ),
+        );
+    }
 
     /**
      * Distribuicao de opcoes para radio/select/checkbox.

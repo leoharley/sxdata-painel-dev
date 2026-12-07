@@ -550,8 +550,10 @@ class Questionnaires extends CI_Controller {
                     if ($this->db->trans_status() === FALSE) {
                         $this->session->set_flashdata('error', 'Erro ao salvar as alterações do questionário.');
                     } else {
+                        $this->load->model('Acesso_cliente_model', 'acesso');
+                        $this->acesso->salvar_do_formulario($id, $questionnaire_data['title'] ?? $questionnaire->title);
                         $this->session->set_flashdata('success', 'Questionário atualizado com sucesso!');
-                        
+
                         if ($questionnaire_data['project_id']) {
                             redirect('projects/view/' . $questionnaire_data['project_id']);
                         } else {
@@ -590,6 +592,13 @@ class Questionnaires extends CI_Controller {
         $data['aplicadores_selecionados'] = array();
         if ($questionnaire->aplicadores) {
             $data['aplicadores_selecionados'] = json_decode($questionnaire->aplicadores, true) ?: array();
+        }
+
+        // Clientes com acesso aos resultados deste questionário
+        $this->load->model('Acesso_cliente_model', 'acesso');
+        if ($this->acesso->disponivel()) {
+            $data['acesso_clientes'] = $this->acesso->clientes();
+            $data['acesso_selecionados'] = $this->acesso->clientes_do_questionario($id);
         }
 
         if (ENVIRONMENT === 'development') {

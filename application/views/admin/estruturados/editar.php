@@ -88,6 +88,7 @@ $apl = $q->aplicadores === NULL || trim((string) $q->aplicadores) === '' ? NULL 
                         </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php $this->load->view('admin/partials/acesso_clientes'); ?>
                     <button class="btn btn-sm btn-outline-primary">Salvar configurações</button>
                 </form>
             </div>

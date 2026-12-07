@@ -8,7 +8,7 @@
             <div class="card h-100">
                 <div class="card-header"><strong>Questionários com respostas</strong></div>
                 <div class="list-group list-group-flush">
-                    <?php if (!$questionarios): ?><div class="list-group-item text-muted">Nenhum questionário com respostas<?= $cliente ? ' nos seus projetos' : '' ?>.</div><?php endif; ?>
+                    <?php if (!$questionarios): ?><div class="list-group-item text-muted">Nenhum questionário com respostas<?= $cliente ? ' liberado para você' : '' ?>.</div><?php endif; ?>
                     <?php foreach ($questionarios as $q): ?>
                         <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="<?= base_url('cruzamentos/q/' . (int) $q->id) ?>">
                             <span><?= html_escape($q->title) ?><br><small class="text-muted"><?= html_escape($q->projeto ?: 'Sem projeto') ?><?= $q->formato === 'estruturado' ? ' · estruturado' : '' ?></small></span>

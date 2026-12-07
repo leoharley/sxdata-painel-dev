@@ -83,7 +83,16 @@ class Estruturados extends CI_Controller {
             'aplicadores' => $this->db->select('id, full_name, username')->where('role', 'aplicador')->where('is_active', 't')
                 ->order_by('full_name')->get('users')->result(),
             'resultado' => $this->resumo($def, $erros, $avisos),
-        ]);
+        ] + $this->acesso_clientes($q->id));
+    }
+
+    /** Lista de clientes e os já ligados ao questionário (vazio antes da migração). */
+    private function acesso_clientes($qid) {
+        $this->load->model('Acesso_cliente_model', 'acesso');
+        if (!$this->acesso->disponivel()) {
+            return [];
+        }
+        return ['acesso_clientes' => $this->acesso->clientes(), 'acesso_selecionados' => $this->acesso->clientes_do_questionario($qid)];
     }
 
     /** POST: compila o texto (sem salvar) e devolve erros, avisos e o resumo. */
@@ -132,6 +141,8 @@ class Estruturados extends CI_Controller {
             'status' => in_array($status, ['active', 'paused', 'inactive'], TRUE) ? $status : $q->status,
             'aplicadores' => $todos ? NULL : json_encode($ids),
         ]);
+        $this->load->model('Acesso_cliente_model', 'acesso');
+        $this->acesso->salvar_do_formulario($q->id, $q->title);
         $this->session->set_flashdata('success', 'Configurações salvas.');
         redirect('formularios-estruturados/editar/' . $q->id);
     }

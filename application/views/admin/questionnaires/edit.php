@@ -733,7 +733,19 @@ function is_checkbox_checked($value) {
             </div>
         </div>
         <?php endif; ?>
-        
+
+        <?php if (isset($acesso_clientes)): ?>
+        <!-- Clientes com acesso aos resultados (grava junto com o questionário) -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-user-tie me-2"></i>Acesso do cliente</h5>
+            </div>
+            <div class="card-body">
+                <?php $this->load->view('admin/partials/acesso_clientes'); ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <!-- Configurações -->
         <div class="card mb-4">
             <div class="card-header">

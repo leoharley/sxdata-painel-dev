@@ -6,7 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *
  * - Equipe (administrador e supervisor): todos os questionários, todas as
  *   variáveis, análises salvas, liberação ao cliente e interpretação por IA.
- * - Cliente: só os projetos dele (project_clients), sem variáveis que
+ * - Cliente: só os questionários liberados a ele (direto ou pelo projeto), sem variáveis que
  *   identificam pessoas (entrevistador, local, ponto), com as células de
  *   menos de k respostas ocultas (Configurações: cruzamento_k_minimo, padrão 5).
  *   Vê as análises salvas que a equipe liberou.
@@ -14,7 +14,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Cruzamentos extends CI_Controller {
 
     private $cliente = FALSE;
-    private $projetos = NULL;
+    private $questionarios = NULL; // IDs liberados ao cliente (NULL = equipe, todos)
 
     public function __construct() {
         parent::__construct();
@@ -29,8 +29,8 @@ class Cruzamentos extends CI_Controller {
         $this->load->model('Cruzamento_model', 'cz');
         if ($papel === 'cliente') {
             $this->cliente = TRUE;
-            $this->projetos = array_map('intval', array_column($this->db->select('project_id')
-                ->get_where('project_clients', ['user_id' => (int) $this->session->userdata('admin_id')])->result_array(), 'project_id'));
+            $this->load->model('Acesso_cliente_model', 'acesso');
+            $this->questionarios = $this->acesso->questionarios_do_cliente($this->session->userdata('admin_id'));
         }
     }
 
@@ -38,8 +38,8 @@ class Cruzamentos extends CI_Controller {
         $this->tela('index', [
             'title' => 'Cruzamento de variáveis - SXData',
             'pronto' => $this->cz->disponivel(),
-            'questionarios' => $this->cz->questionarios($this->projetos),
-            'salvas' => $this->cz->disponivel() ? $this->cz->salvas(NULL, $this->cliente, $this->projetos) : [],
+            'questionarios' => $this->cz->questionarios($this->questionarios),
+            'salvas' => $this->cz->disponivel() ? $this->cz->salvas(NULL, $this->cliente, $this->questionarios) : [],
             'cliente' => $this->cliente,
         ]);
     }
@@ -234,7 +234,7 @@ class Cruzamentos extends CI_Controller {
 
     private function questionario($qid) {
         $q = $this->cz->questionario($qid);
-        if (!$q || ($this->cliente && !in_array((int) $q->project_id, $this->projetos, TRUE))) {
+        if (!$q || ($this->cliente && !in_array((int) $q->id, $this->questionarios, TRUE))) {
             show_404();
         }
         return $q;

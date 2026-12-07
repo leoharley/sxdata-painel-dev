@@ -17,18 +17,21 @@ class Client extends CI_Controller {
         $user_id = $this->session->userdata('admin_id');
         $role = $this->session->userdata('admin_role');
 
+        $this->load->model('Acesso_cliente_model', 'acesso');
         if ($role === 'cliente') {
-            // Filtrar apenas análises de projetos aos quais o cliente tem acesso
+            // Só os questionários liberados ao cliente (direto ou pelo projeto)
             $project_ids = $this->_get_client_project_ids($user_id);
-            $data['analyses'] = $this->_get_analyses_for_projects($project_ids);
+            $qids = $this->acesso->questionarios_do_cliente($user_id);
+            $data['analyses'] = $this->_get_analyses_for_questionnaires($qids);
         } else {
             $project_ids = array();
+            $qids = $this->acesso->questionarios_liberados();
             $data['analyses'] = $this->Ai_model->get_statistical_analyses();
         }
 
         // Estatisticas calculadas direto do banco, sem IA e sem geracao manual.
         // E o conteudo principal do painel: acompanha a coleta em tempo real.
-        $data['live'] = $this->_build_live_analytics($role, $project_ids);
+        $data['live'] = $this->_build_live_analytics($qids);
 
         // Diagnósticos municipais aprovados para os projetos do cliente
         $data['relatorios_municipais'] = [];
@@ -45,25 +48,16 @@ class Client extends CI_Controller {
     /**
      * Monta os dados automaticos de cada questionario visivel ao usuario.
      *
-     * Cliente ve apenas os projetos vinculados a ele; admin/supervisor
-     * veem todos, para poderem conferir o que o cliente esta vendo.
+     * Cliente ve apenas os questionarios liberados a ele; admin/supervisor
+     * veem todos os liberados a algum cliente, para conferir o que ele ve.
      */
-    private function _build_live_analytics($role, $project_ids) {
+    private function _build_live_analytics($qids) {
         $this->load->model('Client_analytics_model');
 
-        if ($role === 'cliente') {
-            if (empty($project_ids)) {
-                return array();
-            }
-            $questionnaires = $this->Client_analytics_model
-                                   ->get_questionnaires_for_projects($project_ids);
-        } else {
-            $todos_projetos = $this->db->select('id')->get('projects')->result();
-            $ids = array_map(function ($p) { return (int) $p->id; }, $todos_projetos);
-            $questionnaires = empty($ids)
-                            ? array()
-                            : $this->Client_analytics_model->get_questionnaires_for_projects($ids);
+        if (empty($qids)) {
+            return array();
         }
+        $questionnaires = $this->Client_analytics_model->get_questionnaires_by_ids($qids);
 
         $live = array();
 
@@ -236,15 +230,7 @@ class Client extends CI_Controller {
         return array_map(function($r) { return (int) $r->project_id; }, $rows);
     }
 
-    private function _get_analyses_for_projects($project_ids) {
-        if (empty($project_ids)) return array();
-
-        // Buscar questionnaire_ids dos projetos
-        $questionnaire_ids = $this->db->select('id')
-                                      ->where_in('project_id', $project_ids)
-                                      ->get('questionnaires')
-                                      ->result();
-        $qids = array_map(function($r) { return (int) $r->id; }, $questionnaire_ids);
+    private function _get_analyses_for_questionnaires($qids) {
         if (empty($qids)) return array();
 
         // Buscar análises desses questionários
@@ -259,13 +245,9 @@ class Client extends CI_Controller {
         $role = $this->session->userdata('admin_role');
         if ($role !== 'cliente') return true;
 
-        $user_id = $this->session->userdata('admin_id');
-        $project_ids = $this->_get_client_project_ids($user_id);
-        if (empty($project_ids)) return false;
-
-        $qid = $analysis->questionnaire_id;
-        $q = $this->db->select('project_id')->where('id', $qid)->get('questionnaires')->row();
-        return $q && in_array((int) $q->project_id, $project_ids);
+        $this->load->model('Acesso_cliente_model', 'acesso');
+        $qids = $this->acesso->questionarios_do_cliente($this->session->userdata('admin_id'));
+        return in_array((int) $analysis->questionnaire_id, $qids, TRUE);
     }
 
     private function check_auth() {
